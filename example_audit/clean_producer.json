@@ -1,0 +1,266 @@
+{
+  "meta": {
+    "audit_version": "1.0.0",
+    "generated_at": "2026-03-29T20:15:00+00:00",
+    "producer_id": "clean-example-producer",
+    "auditor": "consumer-example",
+    "artifacts_provided": {
+      "signal_log": false,
+      "proof_surface": true,
+      "routing_config": false,
+      "reputation_registry": false
+    },
+    "companion_versions": {
+      "signal_schema": "1.0.0",
+      "resolution_protocol": "1.0.0",
+      "routing_protocol": "1.0.0",
+      "aggregation_protocol": "1.0.0",
+      "proof_protocol": "1.0.0",
+      "lifecycle_pipeline": "1.0.0"
+    }
+  },
+  "schema_compliance": {
+    "signal_schema": {
+      "status": "SKIP",
+      "total_signals": 0,
+      "valid_signals": 0,
+      "invalid_signals": 0,
+      "checks": [
+        {
+          "check_id": "SCHEMA_SIGNAL_EMPTY",
+          "status": "SKIP",
+          "description": "No signals provided for validation."
+        }
+      ]
+    },
+    "proof_surface": {
+      "status": "PASS",
+      "schema_version": "1.0.0",
+      "n_schema_errors": 0,
+      "schema_errors": [],
+      "checks": [
+        {
+          "check_id": "SCHEMA_PROOF_VALIDATION",
+          "status": "PASS",
+          "description": "Validated proof surface against proof_protocol.json.",
+          "detail": "0 schema errors found."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_META",
+          "status": "PASS",
+          "description": "Proof surface has 'meta' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_FRESHNESS",
+          "status": "PASS",
+          "description": "Proof surface has 'freshness' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_SNAPSHOT",
+          "status": "PASS",
+          "description": "Proof surface has 'snapshot' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_ROLLING_WINDOWS",
+          "status": "PASS",
+          "description": "Proof surface has 'rolling_windows' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_DRIFT",
+          "status": "PASS",
+          "description": "Proof surface has 'drift' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_REPUTATION",
+          "status": "PASS",
+          "description": "Proof surface has 'reputation' key."
+        },
+        {
+          "check_id": "SCHEMA_PROOF_KEY_LIMITATIONS",
+          "status": "PASS",
+          "description": "Proof surface has 'limitations' key."
+        }
+      ]
+    },
+    "routing_config": {
+      "status": "SKIP",
+      "checks": []
+    },
+    "overall_status": "PASS"
+  },
+  "freshness_verification": {
+    "status": "PASS",
+    "freshness_grade": "LIVE",
+    "age_hours": 0.5,
+    "staleness_threshold_hours": 24,
+    "last_resolved_at": "2026-03-29T19:45:00+00:00",
+    "checks": [
+      {
+        "check_id": "FRESHNESS_GRADE",
+        "status": "PASS",
+        "description": "Proof surface freshness: LIVE (age: 0.5h, threshold: 24h)."
+      }
+    ]
+  },
+  "reputation_recomputation": {
+    "status": "PASS",
+    "claimed_score": 0.6688,
+    "claimed_grade": "B",
+    "recomputed_score": 0.6688,
+    "recomputed_grade": "B",
+    "score_discrepancy": 0.0,
+    "grade_match": true,
+    "components": {
+      "accuracy_component": 0.588,
+      "calibration_component": 0.87,
+      "reliability_component": 0.82,
+      "composite": 0.6688
+    },
+    "accuracy_verified": {
+      "claimed_accuracy": 0.588,
+      "recomputed_accuracy": 0.588,
+      "discrepancy": 0.0,
+      "n_signals": 500
+    },
+    "checks": [
+      {
+        "check_id": "REP_SCORE_CONSISTENT",
+        "status": "PASS",
+        "description": "Claimed reputation (0.6688) matches recomputed (0.6688) within tolerance."
+      }
+    ]
+  },
+  "drift_verification": {
+    "status": "PASS",
+    "drift_status": "STABLE",
+    "drift_direction": "none",
+    "cusum_pos": 0.23,
+    "cusum_neg": 0.18,
+    "observations": 500,
+    "checks": [
+      {
+        "check_id": "DRIFT_STATUS",
+        "status": "PASS",
+        "description": "Drift status: STABLE (none). CUSUM+ = 0.230, CUSUM- = 0.180."
+      }
+    ]
+  },
+  "routing_audit": {
+    "status": "SKIP",
+    "total_signals_routed": 0,
+    "emit_count": 0,
+    "withhold_count": 0,
+    "invert_count": 0,
+    "filter_rate": 0.0,
+    "gates_audited": [],
+    "checks": [
+      {
+        "check_id": "ROUTING_NO_CONFIG",
+        "status": "SKIP",
+        "description": "No routing config provided."
+      }
+    ]
+  },
+  "aggregation_inspection": {
+    "status": "SKIP",
+    "n_producers_in_registry": 0,
+    "target_producer_rank": null,
+    "target_producer_weight": null,
+    "concentration_risk": {
+      "hhi": 0.0,
+      "dominant_producer": null,
+      "dominant_weight": null
+    },
+    "checks": [
+      {
+        "check_id": "AGG_NO_REGISTRY",
+        "status": "SKIP",
+        "description": "No reputation registry provided."
+      }
+    ]
+  },
+  "trust_grade": {
+    "score": 0.9305,
+    "grade": "A",
+    "verdict": "TRUST",
+    "components": {
+      "schema_compliance": {
+        "score": 1.0,
+        "weight": 0.15,
+        "weighted": 0.15
+      },
+      "freshness": {
+        "score": 1.0,
+        "weight": 0.15,
+        "weighted": 0.15
+      },
+      "drift_health": {
+        "score": 1.0,
+        "weight": 0.15,
+        "weighted": 0.15
+      },
+      "reputation_consistency": {
+        "score": 1.0,
+        "weight": 0.2,
+        "weighted": 0.2
+      },
+      "signal_volume": {
+        "score": 1.0,
+        "weight": 0.1,
+        "weighted": 0.1
+      },
+      "calibration_quality": {
+        "score": 0.87,
+        "weight": 0.15,
+        "weighted": 0.1305
+      },
+      "routing_discipline": {
+        "score": 0.5,
+        "weight": 0.1,
+        "weighted": 0.05
+      }
+    },
+    "cold_start": false,
+    "policy": "moderate"
+  },
+  "findings": [
+    {
+      "finding_id": "F040",
+      "severity": "LOW",
+      "category": "ROUTING",
+      "title": "No routing config available for audit",
+      "description": "Producer did not provide routing configuration.",
+      "recommendation": "Request routing config for full transparency audit."
+    }
+  ],
+  "summary": {
+    "total_checks": 14,
+    "passed": 11,
+    "failed": 0,
+    "warnings": 0,
+    "skipped": 3,
+    "total_findings": 1,
+    "critical_findings": 0,
+    "high_findings": 0
+  },
+  "limitations": [
+    {
+      "id": "INCOMPLETE_ARTIFACTS",
+      "description": "Missing artifacts: signal_log, routing_config, reputation_registry. Audit scope limited.",
+      "bias_direction": "OVERSTATED_TRUST",
+      "bias_magnitude": "3 of 4 artifacts missing. Trust score may be higher than warranted."
+    },
+    {
+      "id": "NO_RESOLVED_SIGNALS",
+      "description": "No resolved signals available for independent accuracy recomputation.",
+      "bias_direction": "INDETERMINATE",
+      "bias_magnitude": "Cannot verify claimed accuracy. Reputation recomputation uses claimed metrics."
+    },
+    {
+      "id": "SINGLE_SNAPSHOT",
+      "description": "Audit is based on a single proof surface snapshot. No evolution trajectory available.",
+      "bias_direction": "INDETERMINATE",
+      "bias_magnitude": "Cannot assess whether metrics are improving or degrading. Use pf-lifecycle-pipeline evolution_report.py for trend analysis."
+    }
+  ]
+}

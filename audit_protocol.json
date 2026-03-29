@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sendoeth/pf-consumer-audit/audit_protocol.json",
+  "title": "Post Fiat Consumer Audit Protocol",
+  "description": "Defines the output format for consumer-side audit of a signal producer. Covers schema compliance, proof freshness, reputation recomputation, routing policy audit, aggregation inspection, and composite trust grade.",
+  "$ref": "#/$defs/audit_report",
+  "$defs": {
+    "check_status": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "WARN", "SKIP"],
+      "description": "PASS: check succeeded. FAIL: hard failure, trust-breaking. WARN: soft issue, trust-reducing. SKIP: check not applicable (missing input)."
+    },
+    "check_result": {
+      "type": "object",
+      "description": "Result of a single audit check.",
+      "properties": {
+        "check_id": {
+          "type": "string",
+          "description": "Machine-readable check identifier (e.g. SCHEMA_SIGNAL, FRESHNESS_GRADE)."
+        },
+        "status": { "$ref": "#/$defs/check_status" },
+        "description": {
+          "type": "string",
+          "description": "Human-readable explanation of what was checked."
+        },
+        "detail": {
+          "type": "string",
+          "description": "Specific finding or measurement."
+        },
+        "expected": {
+          "description": "What the check expected (threshold, enum, etc)."
+        },
+        "actual": {
+          "description": "What was found."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"],
+          "description": "Impact severity. CRITICAL = trust-breaking, HIGH = significant concern, MEDIUM = notable, LOW = minor, INFO = informational."
+        }
+      },
+      "required": ["check_id", "status", "description"],
+      "additionalProperties": false
+    },
+    "schema_compliance": {
+      "type": "object",
+      "description": "Results of validating producer artifacts against companion repo JSON schemas.",
+      "properties": {
+        "signal_schema": {
+          "type": "object",
+          "properties": {
+            "status": { "$ref": "#/$defs/check_status" },
+            "schema_version": { "type": "string" },
+            "total_signals": { "type": "integer", "minimum": 0 },
+            "valid_signals": { "type": "integer", "minimum": 0 },
+            "invalid_signals": { "type": "integer", "minimum": 0 },
+            "conformance_distribution": {
+              "type": "object",
+              "description": "Count of signals at each conformance level.",
+              "properties": {
+                "MINIMAL": { "type": "integer", "minimum": 0 },
+                "STANDARD": { "type": "integer", "minimum": 0 },
+                "FULL": { "type": "integer", "minimum": 0 },
+                "INCOMPLETE": { "type": "integer", "minimum": 0 }
+              },
+              "additionalProperties": false
+            },
+            "common_errors": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "checks": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/check_result" }
+            }
+          },
+          "required": ["status"],
+          "additionalProperties": false
+        },
+        "proof_surface": {
+          "type": "object",
+          "properties": {
+            "status": { "$ref": "#/$defs/check_status" },
+            "schema_version": { "type": "string" },
+            "n_schema_errors": { "type": "integer", "minimum": 0 },
+            "schema_errors": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "checks": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/check_result" }
+            }
+          },
+          "required": ["status"],
+          "additionalProperties": false
+        },
+        "routing_config": {
+          "type": "object",
+          "properties": {
+            "status": { "$ref": "#/$defs/check_status" },
+            "config_version": { "type": "string" },
+            "n_schema_errors": { "type": "integer", "minimum": 0 },
+            "checks": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/check_result" }
+            }
+          },
+          "required": ["status"],
+          "additionalProperties": false
+        },
+        "overall_status": { "$ref": "#/$defs/check_status" }
+      },
+      "required": ["overall_status"],
+      "additionalProperties": false
+    },
+    "freshness_verification": {
+      "type": "object",
+      "description": "Verification of proof surface freshness and staleness.",
+      "properties": {
+        "status": { "$ref": "#/$defs/check_status" },
+        "freshness_grade": {
+          "type": "string",
+          "enum": ["LIVE", "RECENT", "STALE", "EXPIRED", "UNKNOWN"]
+        },
+        "age_hours": { "type": "number" },
+        "staleness_threshold_hours": { "type": "number" },
+        "last_resolved_at": { "type": "string" },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check_result" }
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "reputation_recomputation": {
+      "type": "object",
+      "description": "Independent recomputation of producer reputation from raw signals.",
+      "properties": {
+        "status": { "$ref": "#/$defs/check_status" },
+        "claimed_score": {
+          "type": ["number", "null"],
+          "description": "Reputation score claimed in proof surface."
+        },
+        "claimed_grade": {
+          "type": ["string", "null"],
+          "description": "Grade claimed in proof surface."
+        },
+        "recomputed_score": {
+          "type": ["number", "null"],
+          "description": "Independently recomputed reputation score."
+        },
+        "recomputed_grade": {
+          "type": ["string", "null"]
+        },
+        "score_discrepancy": {
+          "type": ["number", "null"],
+          "description": "Absolute difference between claimed and recomputed scores."
+        },
+        "grade_match": {
+          "type": ["boolean", "null"],
+          "description": "Whether claimed and recomputed grades match."
+        },
+        "components": {
+          "type": "object",
+          "description": "Breakdown of recomputed reputation components.",
+          "properties": {
+            "accuracy_component": { "type": "number" },
+            "calibration_component": { "type": "number" },
+            "reliability_component": { "type": "number" },
+            "composite": { "type": "number" }
+          },
+          "additionalProperties": true
+        },
+        "accuracy_verified": {
+          "type": "object",
+          "description": "Accuracy recomputed from resolved signals.",
+          "properties": {
+            "claimed_accuracy": { "type": ["number", "null"] },
+            "recomputed_accuracy": { "type": ["number", "null"] },
+            "discrepancy": { "type": ["number", "null"] },
+            "n_signals": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check_result" }
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "drift_verification": {
+      "type": "object",
+      "description": "Verification of CUSUM drift detection state.",
+      "properties": {
+        "status": { "$ref": "#/$defs/check_status" },
+        "drift_status": {
+          "type": "string",
+          "enum": ["STABLE", "WATCH", "DRIFTING", "DEGRADED", "UNKNOWN"]
+        },
+        "drift_direction": {
+          "type": "string",
+          "enum": ["improving", "degrading", "none", "unknown"]
+        },
+        "cusum_pos": { "type": "number" },
+        "cusum_neg": { "type": "number" },
+        "observations": { "type": "integer", "minimum": 0 },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check_result" }
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "routing_audit": {
+      "type": "object",
+      "description": "Audit of routing policy compliance and consistency.",
+      "properties": {
+        "status": { "$ref": "#/$defs/check_status" },
+        "total_signals_routed": { "type": "integer", "minimum": 0 },
+        "emit_count": { "type": "integer", "minimum": 0 },
+        "withhold_count": { "type": "integer", "minimum": 0 },
+        "invert_count": { "type": "integer", "minimum": 0 },
+        "filter_rate": { "type": "number" },
+        "gates_audited": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "gate_name": { "type": "string" },
+              "enabled": { "type": "boolean" },
+              "pass_rate": { "type": "number" },
+              "status": { "$ref": "#/$defs/check_status" }
+            },
+            "required": ["gate_name"],
+            "additionalProperties": true
+          }
+        },
+        "weak_symbol_audit": {
+          "type": "object",
+          "description": "Verification of weak symbol handling.",
+          "properties": {
+            "symbols_with_policy": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "inversion_justified": {
+              "type": "object",
+              "additionalProperties": { "type": "boolean" }
+            }
+          },
+          "additionalProperties": true
+        },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check_result" }
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "aggregation_inspection": {
+      "type": "object",
+      "description": "Inspection of multi-producer aggregation context (if registry provided).",
+      "properties": {
+        "status": { "$ref": "#/$defs/check_status" },
+        "n_producers_in_registry": { "type": "integer", "minimum": 0 },
+        "target_producer_rank": { "type": ["integer", "null"] },
+        "target_producer_weight": { "type": ["number", "null"] },
+        "concentration_risk": {
+          "type": "object",
+          "properties": {
+            "hhi": { "type": "number" },
+            "dominant_producer": { "type": ["string", "null"] },
+            "dominant_weight": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check_result" }
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "trust_grade": {
+      "type": "object",
+      "description": "Composite trust assessment combining all audit dimensions.",
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Composite trust score (0=untrusted, 1=fully trusted)."
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "F"],
+          "description": "Trust grade derived from score. A(>=0.80), B(>=0.65), C(>=0.50), D(>=0.35), F(<0.35)."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["TRUST", "TRUST_WITH_CAUTION", "INSUFFICIENT_EVIDENCE", "DO_NOT_TRUST"],
+          "description": "Actionable consumer verdict."
+        },
+        "components": {
+          "type": "object",
+          "description": "Per-dimension trust components and their weights.",
+          "properties": {
+            "schema_compliance": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "freshness": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "drift_health": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "reputation_consistency": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "signal_volume": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "calibration_quality": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            },
+            "routing_discipline": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "number" },
+                "weight": { "type": "number" },
+                "weighted": { "type": "number" }
+              },
+              "required": ["score", "weight", "weighted"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["schema_compliance", "freshness", "drift_health",
+                       "reputation_consistency", "signal_volume",
+                       "calibration_quality", "routing_discipline"],
+          "additionalProperties": false
+        },
+        "cold_start": {
+          "type": "boolean",
+          "description": "True if insufficient evidence for reliable trust assessment (n < 100)."
+        },
+        "policy": {
+          "type": "string",
+          "enum": ["conservative", "moderate", "permissive"],
+          "description": "Trust policy used for grade thresholds."
+        }
+      },
+      "required": ["score", "grade", "verdict", "components", "cold_start", "policy"],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "description": "An actionable finding from the audit.",
+      "properties": {
+        "finding_id": {
+          "type": "string",
+          "description": "Machine-readable finding identifier."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["SCHEMA", "FRESHNESS", "REPUTATION", "DRIFT", "ROUTING", "AGGREGATION", "TRUST"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short finding title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed explanation of what was found."
+        },
+        "recommendation": {
+          "type": "string",
+          "description": "What the consumer should do about this finding."
+        },
+        "evidence": {
+          "description": "Supporting data for the finding."
+        }
+      },
+      "required": ["finding_id", "severity", "category", "title", "description", "recommendation"],
+      "additionalProperties": false
+    },
+    "audit_limitation": {
+      "type": "object",
+      "description": "Auto-detected limitation of the audit itself.",
+      "properties": {
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "bias_direction": {
+          "type": "string",
+          "enum": ["OVERSTATED_TRUST", "UNDERSTATED_TRUST", "INDETERMINATE"]
+        },
+        "bias_magnitude": { "type": "string" }
+      },
+      "required": ["id", "description", "bias_direction", "bias_magnitude"],
+      "additionalProperties": false
+    },
+    "audit_report": {
+      "type": "object",
+      "description": "Complete consumer audit report for a signal producer.",
+      "properties": {
+        "meta": {
+          "type": "object",
+          "properties": {
+            "audit_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+            "generated_at": { "type": "string" },
+            "producer_id": { "type": "string" },
+            "auditor": { "type": "string", "description": "Identity of the consumer running the audit." },
+            "artifacts_provided": {
+              "type": "object",
+              "properties": {
+                "signal_log": { "type": "boolean" },
+                "proof_surface": { "type": "boolean" },
+                "routing_config": { "type": "boolean" },
+                "reputation_registry": { "type": "boolean" }
+              },
+              "required": ["signal_log", "proof_surface", "routing_config", "reputation_registry"],
+              "additionalProperties": false
+            },
+            "companion_versions": {
+              "type": "object",
+              "description": "Versions of companion protocol schemas used for validation.",
+              "properties": {
+                "signal_schema": { "type": "string" },
+                "resolution_protocol": { "type": "string" },
+                "routing_protocol": { "type": "string" },
+                "aggregation_protocol": { "type": "string" },
+                "proof_protocol": { "type": "string" },
+                "lifecycle_pipeline": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["audit_version", "generated_at", "producer_id", "artifacts_provided"],
+          "additionalProperties": false
+        },
+        "schema_compliance": { "$ref": "#/$defs/schema_compliance" },
+        "freshness_verification": { "$ref": "#/$defs/freshness_verification" },
+        "reputation_recomputation": { "$ref": "#/$defs/reputation_recomputation" },
+        "drift_verification": { "$ref": "#/$defs/drift_verification" },
+        "routing_audit": { "$ref": "#/$defs/routing_audit" },
+        "aggregation_inspection": { "$ref": "#/$defs/aggregation_inspection" },
+        "trust_grade": { "$ref": "#/$defs/trust_grade" },
+        "findings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" },
+          "description": "Actionable findings from the audit, sorted by severity."
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "total_checks": { "type": "integer", "minimum": 0 },
+            "passed": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "warnings": { "type": "integer", "minimum": 0 },
+            "skipped": { "type": "integer", "minimum": 0 },
+            "total_findings": { "type": "integer", "minimum": 0 },
+            "critical_findings": { "type": "integer", "minimum": 0 },
+            "high_findings": { "type": "integer", "minimum": 0 }
+          },
+          "required": ["total_checks", "passed", "failed", "warnings", "skipped",
+                       "total_findings", "critical_findings", "high_findings"],
+          "additionalProperties": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/audit_limitation" }
+        }
+      },
+      "required": ["meta", "schema_compliance", "freshness_verification",
+                    "reputation_recomputation", "drift_verification",
+                    "routing_audit", "aggregation_inspection",
+                    "trust_grade", "findings", "summary", "limitations"],
+      "additionalProperties": false
+    }
+  }
+}
